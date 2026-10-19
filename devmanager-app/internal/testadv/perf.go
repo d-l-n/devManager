@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"sort"
 	"strings"
 )
 
@@ -259,12 +258,4 @@ func parseInt(s string) (int, error) {
 		return 0, fmt.Errorf("no numérico: %q", s)
 	}
 	return n, nil
-}
-
-// PerfThresholdResult ordena los veredictos de umbral para la UI.
-func PerfThresholdResult(results []ThresholdResult) []ThresholdResult {
-	out := make([]ThresholdResult, len(results))
-	copy(out, results)
-	sort.SliceStable(out, func(i, j int) bool { return out[i].Name < out[j].Name })
-	return out
 }

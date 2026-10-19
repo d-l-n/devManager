@@ -112,18 +112,6 @@ func TestContextualIntegridad(t *testing.T) {
 	}
 }
 
-func TestContextTopicsForTargets(t *testing.T) {
-	byTopic := TopicsForTargets()
-	if len(byTopic["environments"]) < 3 {
-		t.Errorf("environments debería agrupar varios targets: %v", byTopic["environments"])
-	}
-	for topic, targets := range byTopic {
-		if len(targets) == 0 {
-			t.Errorf("tema %q sin targets", topic)
-		}
-	}
-}
-
 func TestCatalogBodiesUsanFormatoSoportado(t *testing.T) {
 	for _, topic := range Catalog() {
 		for _, line := range strings.Split(topic.Body, "\n") {

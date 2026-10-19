@@ -16,30 +16,28 @@ Esta carpeta contiene los iconos de la aplicación extraídos de [Reicon](https:
 
 ## Cómo usar los iconos
 
-### Opción 1: Importación dinámica (recomendado)
-```javascript
-import { serverIcon, playIcon } from './icons/index.js';
+El módulo público es `frontend/src/icons.js` (no `icons/index.js`). Expone:
 
-// Usar como componente
-const icon = await serverIcon();
+```javascript
+import { icon, setIcon, hydrateIcons } from './icons.js';
+
+// Crear un SVG
+element.append(icon('play', { size: 16, label: 'Ejecutar' }));
+
+// Reemplazar el contenido de un elemento
+setIcon(target, 'stop');
+
+// Hidratar todo lo que tenga data-icon
+hydrateIcons();
 ```
 
-### Opción 2: Importación directa
-```javascript
-import { serverSvg, playSvg } from './icons/index.js';
-
-// Usar directamente en HTML
-element.innerHTML = serverSvg;
-```
-
-### Opción 3: En HTML
 ```html
-<!-- Como imagen -->
-<img src="./src/icons/server.svg" alt="Server">
-
-<!-- Como SVG inline (requiere configuración del bundler) -->
-<svg><!-- ... --></svg>
+<!-- Declarativo: se hidrata con hydrateIcons() -->
+<button data-icon="settings" aria-label="Configuración"></button>
 ```
+
+Los glifos se importan del paquete npm `reicon`; sólo `logo.svg` se importa
+localmente con `?raw`.
 
 ## Estilo de los iconos
 

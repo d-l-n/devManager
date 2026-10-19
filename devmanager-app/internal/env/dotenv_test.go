@@ -145,18 +145,3 @@ func TestSerializeParseRoundTrip(t *testing.T) {
 		}
 	}
 }
-
-func TestMerge(t *testing.T) {
-	base := map[string]string{"A": "1", "B": "2"}
-	over := map[string]string{"B": "3", "C": "4"}
-	got := Merge(base, over)
-	if got["A"] != "1" || got["B"] != "3" || got["C"] != "4" {
-		t.Errorf("merge = %v", got)
-	}
-	if base["B"] != "2" {
-		t.Error("merge mutó base")
-	}
-	if Merge(nil, nil) == nil {
-		t.Error("merge nil debe devolver mapa no-nil")
-	}
-}

@@ -38,16 +38,6 @@ func ShortcutGroups() []string {
 	return out
 }
 
-// FindShortcut devuelve el atajo cuya acción contiene el texto dado.
-func FindShortcut(action string) (Shortcut, bool) {
-	for _, s := range shortcuts {
-		if s.Action == action {
-			return s, true
-		}
-	}
-	return Shortcut{}, false
-}
-
 var shortcuts = []Shortcut{
 	// Proyectos
 	{Keys: "Ctrl+N", Action: "Add project", Group: "Projects", Context: "Global"},

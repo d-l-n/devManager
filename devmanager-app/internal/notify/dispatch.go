@@ -137,18 +137,6 @@ func (d *Dispatcher) send(t PlatformConfig, ev Event) error {
 	return err
 }
 
-// renderTemplate aplica {title} {message} {project} {event} {priority}.
-func renderTemplate(tmpl string, ev Event) string {
-	r := strings.NewReplacer(
-		"{title}", ev.Title,
-		"{message}", ev.Message,
-		"{project}", ev.Project,
-		"{event}", ev.Type,
-		"{priority}", ev.Priority,
-	)
-	return r.Replace(tmpl)
-}
-
 // defaultText es el texto por defecto cuando no hay plantilla.
 func defaultText(ev Event) string {
 	if ev.Project != "" {

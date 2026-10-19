@@ -19,9 +19,6 @@ func TestParseSpecEvery(t *testing.T) {
 	if got := spec.Next(wed); !got.Equal(wed.Add(15 * time.Minute)) {
 		t.Errorf("next = %v", got)
 	}
-	if spec.String() != "every 15m0s" {
-		t.Errorf("string = %q", spec.String())
-	}
 
 	if _, err := ParseSpec("every 1s"); err == nil {
 		t.Error("intervalo < 1m debería rechazarse")
@@ -97,10 +94,6 @@ func TestParseSpecWeekly(t *testing.T) {
 	if len(multi.Weekdays) != 2 || multi.Weekdays[0] != time.Monday || multi.Weekdays[1] != time.Friday {
 		t.Errorf("weekdays = %+v", multi.Weekdays)
 	}
-	if multi.String() != "weekly mon,fri 08:15" {
-		t.Errorf("string = %q", multi.String())
-	}
-
 	for _, bad := range []string{"weekly", "weekly funday 09:00", "weekly mon", "semanal mon 09:00"} {
 		if _, err := ParseSpec(bad); err == nil {
 			t.Errorf("%q debería fallar", bad)

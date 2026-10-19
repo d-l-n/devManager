@@ -150,15 +150,3 @@ func TestLoadPerfArtillery(t *testing.T) {
 		t.Error("path vacío debería devolver vacío")
 	}
 }
-
-func TestPerfThresholdResultOrdena(t *testing.T) {
-	results := PerfThresholdResult([]ThresholdResult{
-		{Name: "rps"}, {Name: "error_rate"}, {Name: "p95"},
-	})
-	want := []string{"error_rate", "p95", "rps"}
-	for i, w := range want {
-		if results[i].Name != w {
-			t.Fatalf("orden = %+v", results)
-		}
-	}
-}

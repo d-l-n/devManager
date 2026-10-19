@@ -117,20 +117,6 @@ func ComparePNG(a, b []byte, tolerance uint8) (VisualDiff, error) {
 	return out, nil
 }
 
-// ComparePNGFiles lee dos ficheros y los compara. Los paths se resuelven
-// relativos a projectPath cuando no son absolutos.
-func ComparePNGFiles(projectPath, baseline, current string, tolerance uint8) (VisualDiff, error) {
-	a, err := os.ReadFile(resolve(projectPath, baseline))
-	if err != nil {
-		return VisualDiff{}, fmt.Errorf("leer baseline: %w", err)
-	}
-	b, err := os.ReadFile(resolve(projectPath, current))
-	if err != nil {
-		return VisualDiff{}, fmt.Errorf("leer current: %w", err)
-	}
-	return ComparePNG(a, b, tolerance)
-}
-
 // WriteDiffPNG genera una imagen de diagnóstico: gris atenuado para los
 // píxeles iguales y rojo para los distintos. Requiere mismo tamaño.
 func WriteDiffPNG(outPath string, a, b []byte, tolerance uint8) error {
@@ -322,13 +308,6 @@ func channelDelta(a, b color.Color) uint8 {
 		}
 	}
 	return uint8(max >> 8)
-}
-
-func resolve(projectPath, p string) string {
-	if p == "" || filepath.IsAbs(p) || strings.TrimSpace(projectPath) == "" {
-		return p
-	}
-	return filepath.Join(projectPath, p)
 }
 
 // listPNGs indexa *.png (recursivo) por path relativo con separador '/'.

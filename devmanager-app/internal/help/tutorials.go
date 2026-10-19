@@ -1,7 +1,6 @@
 package help
 
 import (
-	"strings"
 	"time"
 )
 
@@ -52,37 +51,9 @@ func FindTutorial(id string) (Tutorial, bool) {
 	return Tutorial{}, false
 }
 
-// NextStep devuelve el paso siguiente (0-based) dado el progreso actual.
-// Si el tutorial está completo devuelve len(Steps).
-func NextStep(t Tutorial, p TutorialProgress) int {
-	next := p.Step + 1
-	if next < 0 {
-		next = 0
-	}
-	if next > len(t.Steps) {
-		next = len(t.Steps)
-	}
-	return next
-}
-
 // IsComplete indica si el progreso cubre todos los pasos.
 func IsComplete(t Tutorial, p TutorialProgress) bool {
 	return len(t.Steps) > 0 && p.Step >= len(t.Steps)-1
-}
-
-// CompletionPct devuelve el porcentaje completado (0..100).
-func CompletionPct(t Tutorial, p TutorialProgress) float64 {
-	if len(t.Steps) == 0 {
-		return 0
-	}
-	done := p.Step + 1
-	if done <= 0 {
-		return 0
-	}
-	if done > len(t.Steps) {
-		done = len(t.Steps)
-	}
-	return round2pct(float64(done) / float64(len(t.Steps)) * 100)
 }
 
 func round2pct(v float64) float64 {
@@ -119,20 +90,6 @@ func TutorialProgressSummary(p Progresses) (completed, total int, pct float64) {
 		return 0, 0, 0
 	}
 	return completed, total, round2pct(float64(completed) / float64(total) * 100)
-}
-
-// StepsOfTopic devuelve los IDs de tutorial que enlazan a un tema.
-func StepsOfTopic(topicID string) []string {
-	out := []string{}
-	for _, t := range tutorials {
-		for _, s := range t.Steps {
-			if strings.EqualFold(s.TopicID, topicID) {
-				out = append(out, t.ID)
-				break
-			}
-		}
-	}
-	return out
 }
 
 var tutorials = []Tutorial{

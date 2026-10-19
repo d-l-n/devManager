@@ -55,16 +55,6 @@ func ContextEntries() []ContextHelp {
 	return out
 }
 
-// TopicsForTargets agrupa los targets por tema (útil para enlazar al revés).
-func TopicsForTargets() map[string][]string {
-	out := map[string][]string{}
-	for _, target := range ContextTargets() {
-		entry := contextEntries[target]
-		out[entry.topicID] = append(out[entry.topicID], target)
-	}
-	return out
-}
-
 func normalizeTarget(target string) string {
 	clean := strings.TrimSpace(target)
 	clean = strings.TrimPrefix(clean, "#")

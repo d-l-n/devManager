@@ -191,15 +191,3 @@ func quoteValue(s string) string {
 	b.WriteByte('"')
 	return b.String()
 }
-
-// Merge combina base+override (override gana). No muta las entradas.
-func Merge(base, override map[string]string) map[string]string {
-	out := make(map[string]string, len(base)+len(override))
-	for k, v := range base {
-		out[k] = v
-	}
-	for k, v := range override {
-		out[k] = v
-	}
-	return out
-}

@@ -106,23 +106,6 @@ func (s Spec) Next(after time.Time) time.Time {
 	return time.Time{}
 }
 
-// String devuelve una forma canónica del spec (paridad con ParseSpec).
-func (s Spec) String() string {
-	switch s.Kind {
-	case KindEvery:
-		return "every " + s.Every.String()
-	case KindDaily:
-		return fmt.Sprintf("daily %02d:%02d", s.Hour, s.Minute)
-	case KindWeekly:
-		names := make([]string, 0, len(s.Weekdays))
-		for _, d := range s.Weekdays {
-			names = append(names, weekdayName(d))
-		}
-		return fmt.Sprintf("weekly %s %02d:%02d", strings.Join(names, ","), s.Hour, s.Minute)
-	}
-	return ""
-}
-
 // Schedule es una tarea de testing programada del proyecto.
 type Schedule struct {
 	ID         string    `json:"id"`
@@ -269,23 +252,4 @@ func containsWeekday(days []time.Weekday, day time.Weekday) bool {
 		}
 	}
 	return false
-}
-
-func weekdayName(d time.Weekday) string {
-	switch d {
-	case time.Sunday:
-		return "sun"
-	case time.Monday:
-		return "mon"
-	case time.Tuesday:
-		return "tue"
-	case time.Wednesday:
-		return "wed"
-	case time.Thursday:
-		return "thu"
-	case time.Friday:
-		return "fri"
-	default:
-		return "sat"
-	}
 }

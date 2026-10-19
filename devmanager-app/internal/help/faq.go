@@ -37,16 +37,6 @@ func FAQCategories() []string {
 	return out
 }
 
-// FindFAQ busca por ID.
-func FindFAQ(id string) (FAQ, bool) {
-	for _, f := range faqs {
-		if f.ID == id {
-			return f, true
-		}
-	}
-	return FAQ{}, false
-}
-
 var faqs = []FAQ{
 	{
 		ID: "where-is-config", Category: "Configuration", TopicID: "projects",

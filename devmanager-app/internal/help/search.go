@@ -30,11 +30,6 @@ func SearchTopics(query string, limit int) []Hit {
 	return searchDocs(query, limit, topicDocs(), "topic")
 }
 
-// SearchFAQ busca sólo en las preguntas frecuentes.
-func SearchFAQ(query string, limit int) []Hit {
-	return searchDocs(query, limit, faqDocs(), "faq")
-}
-
 // Search busca en documentación + FAQ, ordenado por score.
 func Search(query string, limit int) []Hit {
 	docs := append(topicDocs(), faqDocs()...)

@@ -71,15 +71,6 @@ func TestSearchGlobalYFAQ(t *testing.T) {
 	if len(hits) == 0 {
 		t.Fatal("sin resultados buscando settings.json")
 	}
-	faqHits := SearchFAQ("port", 0)
-	if len(faqHits) == 0 {
-		t.Fatal("sin resultados FAQ para port")
-	}
-	for _, h := range faqHits {
-		if h.Kind != "faq" {
-			t.Errorf("SearchFAQ devolvió kind %q", h.Kind)
-		}
-	}
 	if !kindSeen["faq"] || !kindSeen["topic"] {
 		t.Errorf("search global debería mezclar documentación y FAQ: %+v", kindSeen)
 	}
@@ -144,12 +135,6 @@ func TestFAQIntegridad(t *testing.T) {
 	if len(categories) == 0 {
 		t.Error("sin categorías de FAQ")
 	}
-	if _, ok := FindFAQ("secrets-storage"); !ok {
-		t.Error("FindFAQ no encuentra una entrada conocida")
-	}
-	if _, ok := FindFAQ("nope"); ok {
-		t.Error("FindFAQ no debería inventar entradas")
-	}
 }
 
 func TestShortcutsIntegridad(t *testing.T) {
@@ -161,17 +146,6 @@ func TestShortcutsIntegridad(t *testing.T) {
 		if s.Keys == "" || s.Action == "" || s.Context == "" || s.Group == "" {
 			t.Errorf("atajo incompleto: %+v", s)
 		}
-	}
-	// F1 y Ctrl+, deben existir: el issue los pide explícitamente.
-	if _, ok := FindShortcut("Open this help window"); !ok {
-		t.Error("falta el atajo F1 de ayuda")
-	}
-	f1, _ := FindShortcut("Open this help window")
-	if f1.Keys != "F1" {
-		t.Errorf("atajo de ayuda = %q, want F1", f1.Keys)
-	}
-	if _, ok := FindShortcut("Open Settings"); !ok {
-		t.Error("falta el atajo Ctrl+, de settings")
 	}
 	if len(ShortcutGroups()) == 0 {
 		t.Error("sin grupos de atajos")

@@ -53,9 +53,6 @@ func TestTutorialsIntegridad(t *testing.T) {
 	if _, ok := FindTutorial("nope"); ok {
 		t.Error("FindTutorial no debería inventar tutoriales")
 	}
-	if len(StepsOfTopic("servers")) == 0 {
-		t.Error("StepsOfTopic debería enlazar servers con algún tutorial")
-	}
 }
 
 func TestTutorialProgreso(t *testing.T) {
@@ -63,30 +60,13 @@ func TestTutorialProgreso(t *testing.T) {
 	total := len(tutorial.Steps)
 
 	empty := TutorialProgress{Step: -1, Total: total}
-	if next := NextStep(tutorial, empty); next != 0 {
-		t.Errorf("next desde -1 = %d, want 0", next)
-	}
 	if IsComplete(tutorial, empty) {
 		t.Error("progreso inicial no está completo")
-	}
-	if pct := CompletionPct(tutorial, empty); pct != 0 {
-		t.Errorf("pct inicial = %v", pct)
 	}
 
 	last := TutorialProgress{Step: total - 1, Total: total}
 	if !IsComplete(tutorial, last) {
 		t.Error("último paso debería estar completo")
-	}
-	if pct := CompletionPct(tutorial, last); pct != 100 {
-		t.Errorf("pct final = %v", pct)
-	}
-	if next := NextStep(tutorial, last); next != total {
-		t.Errorf("next al final = %d, want %d", next, total)
-	}
-
-	mid := TutorialProgress{Step: 1, Total: total}
-	if pct := CompletionPct(tutorial, mid); pct != 50 {
-		t.Errorf("pct a mitad = %v, want 50", pct)
 	}
 
 	// Índices fuera de rango se acotan.
@@ -95,9 +75,6 @@ func TestTutorialProgreso(t *testing.T) {
 	}
 	if got := NormalizeStep(tutorial, -5); got != -1 {
 		t.Errorf("NormalizeStep(-5) = %d", got)
-	}
-	if pct := CompletionPct(Tutorial{}, TutorialProgress{Step: 0}); pct != 0 {
-		t.Errorf("tutorial vacío = %v", pct)
 	}
 }
 

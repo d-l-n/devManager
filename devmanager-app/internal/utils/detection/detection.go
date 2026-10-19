@@ -281,21 +281,16 @@ func DetectPackageManager(projectPath string) string {
 	if fi, err := os.Stat(projectPath); err != nil || !fi.IsDir() {
 		return "npm"
 	}
-	if exists(filepath.Join(projectPath, "pnpm-lock.yaml")) {
+	if _, err := os.Stat(filepath.Join(projectPath, "pnpm-lock.yaml")); err == nil {
 		return "pnpm"
 	}
-	if exists(filepath.Join(projectPath, "yarn.lock")) {
+	if _, err := os.Stat(filepath.Join(projectPath, "yarn.lock")); err == nil {
 		return "yarn"
 	}
-	if exists(filepath.Join(projectPath, "bun.lockb")) {
+	if _, err := os.Stat(filepath.Join(projectPath, "bun.lockb")); err == nil {
 		return "bun"
 	}
 	return "npm"
-}
-
-func exists(path string) bool {
-	_, err := os.Stat(path)
-	return err == nil
 }
 
 // readScriptsOrdered decodifica package.json preservando el orden de

@@ -3,6 +3,7 @@ package testutil
 import (
 	"os/exec"
 	"runtime"
+	"strconv"
 )
 
 // PingCmd returns a long-running ping command suitable for tests.
@@ -16,9 +17,9 @@ func PingCmd() *exec.Cmd {
 // ExitCmd returns a command that exits with the given code.
 func ExitCmd(code int) *exec.Cmd {
 	if runtime.GOOS == "windows" {
-		return exec.Command("cmd", "/c", "exit", itoa(code))
+		return exec.Command("cmd", "/c", "exit", strconv.Itoa(code))
 	}
-	return exec.Command("sh", "-c", "exit "+itoa(code))
+	return exec.Command("sh", "-c", "exit "+strconv.Itoa(code))
 }
 
 // EchoCmd returns a command that echoes a string.
@@ -40,9 +41,9 @@ func EchoEnvCmd(varName string) *exec.Cmd {
 // ExitCmdStr returns the shell command string that exits with the given code.
 func ExitCmdStr(code int) string {
 	if runtime.GOOS == "windows" {
-		return "cmd /c exit " + itoa(code)
+		return "cmd /c exit " + strconv.Itoa(code)
 	}
-	return "exit " + itoa(code)
+	return "exit " + strconv.Itoa(code)
 }
 
 // EchoCmdStr returns the shell command string that echoes a message.
@@ -66,9 +67,9 @@ func PingCmdStr() string {
 // Windows: ping -n N+1 127.0.0.1 > nul, ~1s for ping, then echo.
 func SlowEchoCmdStr(delaySec int, msg string) string {
 	if runtime.GOOS == "windows" {
-		return "ping -n " + itoa(delaySec+1) + " 127.0.0.1 > nul && echo " + msg
+		return "ping -n " + strconv.Itoa(delaySec+1) + " 127.0.0.1 > nul && echo " + msg
 	}
-	return "sleep " + itoa(delaySec) + " && echo " + msg
+	return "sleep " + strconv.Itoa(delaySec) + " && echo " + msg
 }
 
 // EchoEnvCmdStr returns a command string that echoes an env var named varName.
@@ -77,21 +78,4 @@ func EchoEnvCmdStr(varName string) string {
 		return "cmd /c echo " + varName + "=%" + varName + "%"
 	}
 	return "echo " + varName + "=$" + varName
-}
-
-func itoa(n int) string {
-	if n == 0 {
-		return "0"
-	}
-	if n < 0 {
-		return "-" + itoa(-n)
-	}
-	var buf [20]byte
-	i := len(buf)
-	for n > 0 {
-		i--
-		buf[i] = byte('0' + n%10)
-		n /= 10
-	}
-	return string(buf[i:])
 }

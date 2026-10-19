@@ -37,21 +37,16 @@ type File struct {
 }
 
 func classify(ext string) string {
-	switch {
-	case contains(imageExts, ext):
+	if _, ok := imageExts[ext]; ok {
 		return KindImage
-	case contains(videoExts, ext):
-		return KindVideo
-	case contains(traceExts, ext):
-		return KindTrace
-	default:
-		return ""
 	}
-}
-
-func contains(set map[string]struct{}, key string) bool {
-	_, ok := set[key]
-	return ok
+	if _, ok := videoExts[ext]; ok {
+		return KindVideo
+	}
+	if _, ok := traceExts[ext]; ok {
+		return KindTrace
+	}
+	return ""
 }
 
 // Scan walks <projectPath>/test-results and returns classified artifacts
