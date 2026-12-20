@@ -76,6 +76,8 @@ export function mount(ctx) {
     function cardEl(project, index, status, usage) {
         const card = document.createElement('div');
         card.className = 'dash-card';
+        card.setAttribute('role', 'button');
+        card.setAttribute('tabindex', '0');
 
         const info = document.createElement('div');
         info.className = 'dash-card-info';
@@ -96,6 +98,9 @@ export function mount(ctx) {
         port.className = 'dash-card-port mono';
         port.textContent = eff && eff.port ? `:${eff.port}` : '';
         info.appendChild(port);
+        const labelParts = [project.name, state];
+        if (eff && eff.port) labelParts.push(`port ${eff.port}`);
+        card.setAttribute('aria-label', labelParts.join(', '));
 
         // Fase 1 #67: sufijo ·env en la card.
         const envName = activeEnvOf(project);
@@ -137,8 +142,16 @@ export function mount(ctx) {
             info.appendChild(chip);
         }
 
-        // Click en la card → seleccionar el proyecto y volver a Project view.
-        card.addEventListener('click', () => ctx.selectProject(index));
+        // Click/teclado en la card → seleccionar el proyecto y volver a Project view.
+        const activate = () => ctx.selectProject(index);
+        card.addEventListener('click', activate);
+        card.addEventListener('keydown', (e) => {
+            // Los botones internos (Start/Stop) manejan su propio teclado.
+            if (e.target !== card) return;
+            if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') return;
+            e.preventDefault();
+            if (!e.repeat) activate();
+        });
         card.appendChild(info);
 
         const actions = document.createElement('div');
@@ -387,6 +400,8 @@ export function mount(ctx) {
     async function doRefresh() {
         const projects = await api.getProjects();
         const cards = $('dash-cards');
+        const focusedIndex = cards.contains(document.activeElement) && document.activeElement.dataset
+            ? document.activeElement.dataset.index : undefined;
         cards.innerHTML = '';
 
         if (!projects || projects.length === 0) {
@@ -442,6 +457,11 @@ export function mount(ctx) {
         currentProjects = projects;
         currentStatuses = statuses;
         applyFilter();
+
+        if (focusedIndex !== undefined) {
+            const restored = cards.querySelector(`[data-index="${focusedIndex}"]`);
+            if (restored && !restored.hidden) restored.focus({ preventScroll: true });
+        }
 
         // Resumen: servidores + puertos + tests agregados (pass/fail).
         const running = statuses.filter((s) => s.state === 'running').length;

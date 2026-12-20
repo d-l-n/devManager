@@ -1,6 +1,7 @@
 // Dialog App Log global (Issue #14): muestra stdout/stderr capturados por el
 // backend (ring de 3000) con live-updates vía el evento applog:line.
 import { api, events } from '../api.js';
+import { createFocusTrap, getFocusable, isTopmostDialog, restoreFocus } from './a11y.js';
 
 const MAX_NODES = 3000;
 const errOnlyElId = 'applog-errors-only';
@@ -14,14 +15,21 @@ function el(tag, className, text) {
 
 export function mountAppLogDialog() {
     let isOpen = false;
+    let trigger = null;
 
     const overlay = el('div', 'settings-overlay');
     overlay.hidden = true;
     const card = el('div', 'settings-card');
+    card.setAttribute('role', 'dialog');
+    card.setAttribute('aria-modal', 'true');
+    card.setAttribute('aria-labelledby', 'applog-dialog-title');
     card.style.width = '720px';
     card.style.maxWidth = 'calc(100vw - 32px)';
+    const focusTrap = createFocusTrap(card);
 
-    card.appendChild(el('div', 'settings-title', 'Application Log'));
+    const titleEl = el('div', 'settings-title', 'Application Log');
+    titleEl.id = 'applog-dialog-title';
+    card.appendChild(titleEl);
 
     const toolbar = el('div', 'applog-toolbar');
     const btnRefresh = el('button', 'btn btn-accent', 'Refresh');
@@ -71,14 +79,19 @@ export function mountAppLogDialog() {
     function refresh() { render(true); }
 
     function open() {
+        trigger = document.activeElement;
         overlay.hidden = false;
         isOpen = true;
+        focusTrap.activate();
+        getFocusable(card)[0]?.focus();
         refresh();
     }
 
     function close() {
         overlay.hidden = true;
         isOpen = false;
+        focusTrap.deactivate();
+        restoreFocus(trigger);
     }
 
     // ---- Wire ----
@@ -91,7 +104,7 @@ export function mountAppLogDialog() {
     chkErr.addEventListener('change', () => refresh());
     btnClose.addEventListener('click', close);
     overlay.addEventListener('mousedown', (e) => { if (e.target === overlay) close(); });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && isOpen) close(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && isOpen && isTopmostDialog(card)) close(); });
 
     // Live updates desde Go
     events().EventsOn('applog:line', (entry) => {

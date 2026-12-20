@@ -13,6 +13,7 @@ import {
     isValidTheme, isValidStyle, isValidHexColor,
     applyStyle, applyTheme, setOledMode, getOledMode,
     setAccentOverrides, getAccentOverrides, getEffectiveAccent,
+    contrastRatio,
 } from '../theme.js';
 
 // ---- Constants ----
@@ -206,5 +207,26 @@ describe('accent overrides', () => {
 
     it('getEffectiveAccent returns default when no override', () => {
         expect(getEffectiveAccent('standard')).toBe('#6366f1');
+    });
+
+    it('override deriva --accent-fg y --accent-text accesibles (tema dark)', () => {
+        document.documentElement.dataset.theme = 'dark';
+        setAccentOverrides({ standard: '#ff0000' }, false, '');
+        const root = document.documentElement.style;
+        // Texto sobre relleno accent: negro contrasta 5.25:1 con #ff0000.
+        expect(root.getPropertyValue('--accent-fg')).toBe('#000000');
+        // Accent como texto: debe pasar 4.5:1 sobre la superficie dark (#22263d).
+        const accentText = root.getPropertyValue('--accent-text');
+        expect(accentText).toMatch(/^#[0-9a-fA-F]{6}$/);
+        expect(contrastRatio(accentText, '#22263d')).toBeGreaterThanOrEqual(4.5);
+    });
+
+    it('sin override limpia --accent-fg y --accent-text', () => {
+        document.documentElement.dataset.theme = 'dark';
+        setAccentOverrides({ standard: '#ff0000' }, false, '');
+        setAccentOverrides({}, false, '');
+        const root = document.documentElement.style;
+        expect(root.getPropertyValue('--accent-fg')).toBe('');
+        expect(root.getPropertyValue('--accent-text')).toBe('');
     });
 });

@@ -13,7 +13,7 @@ const $tools = (id) => document.getElementById(id);
 // edición por #67.
 const STYLE_ID = 'tools-styles';
 const STYLES = `
-#panel-tools { display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
+#panel-tools { flex-direction: column; gap: 8px; overflow-y: auto; }
 #tools-toolbar { display: flex; align-items: center; gap: 8px; }
 #tools-toolbar .grow { flex: 1; }
 #tools-toolbar .text-input { width: 100%; }
@@ -52,6 +52,20 @@ function ensureStyles() {
 
 function esc(s) {
     return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+// Filas primarias click-only → accesibles por teclado (Enter/Space).
+// Los botones internos conservan su propio comportamiento.
+function wireRowActivation(row, action) {
+    row.setAttribute('role', 'button');
+    row.setAttribute('tabindex', '0');
+    row.addEventListener('click', action);
+    row.addEventListener('keydown', (e) => {
+        if (e.target !== row) return;
+        if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') return;
+        e.preventDefault();
+        if (!e.repeat) action();
+    });
 }
 
 // QUICK_COMMANDS alimenta la paleta: se combinan con los snippets guardados.
@@ -183,7 +197,7 @@ export function mountTools(ctx) {
             row.className = 'tools-row';
             row.innerHTML = `<span class="tools-row-name">${e.isDir ? '📁' : '📄'} ${esc(e.name)}</span>` +
                 (e.isDir ? '' : `<span class="dim small">${e.size} B</span>`);
-            row.addEventListener('click', () => {
+            wireRowActivation(row, () => {
                 if (e.isDir) listDir(e.rel);
                 else openInEditor(e.rel);
             });
@@ -211,7 +225,7 @@ export function mountTools(ctx) {
                 const where = r.line > 0 ? `:${r.line}` : '';
                 row.innerHTML = `<span class="tools-row-name mono">${esc(r.path)}${where}</span>` +
                     `<span class="tools-row-cmd dim small">${esc(r.preview)}</span>`;
-                row.addEventListener('click', () => openInEditor(r.path));
+                wireRowActivation(row, () => openInEditor(r.path));
                 searchList.appendChild(row);
             });
             if (!results || !results.length) {

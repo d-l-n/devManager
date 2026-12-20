@@ -4,6 +4,7 @@
 // Patrón widgets: mount(ctx) → { openNew, openEdit }.
 import { api } from '../api.js';
 import { defaultEnvFile, ensureEnvs, isValidEnvName } from '../envs.js';
+import { createFocusTrap, restoreFocus } from './a11y.js';
 
 const serverDefaults = () => ({
     enabled: true, command: 'npm run dev', port: 5173,
@@ -64,13 +65,19 @@ const cloneEnv = (e) => JSON.parse(JSON.stringify(e || { server: {}, playwright:
 export function mountProjectDialog(onSaved) {
     const state = { index: -1, isEdit: false, originalPort: 0, envs: {}, activeEnv: 'dev', selectedEnv: 'dev' };
     let isOpen = false;
+    let trigger = null;
 
     // ---- DOM ----
     const overlay = el('div', 'settings-overlay');
     overlay.hidden = true;
     const card = el('div', 'settings-card project-dialog-card');
+    card.setAttribute('role', 'dialog');
+    card.setAttribute('aria-modal', 'true');
+    card.setAttribute('aria-labelledby', 'project-dialog-title');
+    const focusTrap = createFocusTrap(card);
 
     const titleEl = el('div', 'settings-title', 'Add Project');
+    titleEl.id = 'project-dialog-title';
     card.appendChild(titleEl);
 
     const body = el('div', 'project-dialog-body');
@@ -364,6 +371,7 @@ export function mountProjectDialog(onSaved) {
     }
 
     function openNew() {
+        trigger = document.activeElement;
         state.isEdit = false;
         state.index = -1;
         state.originalPort = 0;
@@ -381,6 +389,7 @@ export function mountProjectDialog(onSaved) {
         loadSelectedIntoInputs();
         overlay.hidden = false;
         isOpen = true;
+        focusTrap.activate();
         setFieldError(nameField.err, '');
         setFieldError(pathField.err, '');
         setFieldError(portField.err, '');
@@ -390,6 +399,7 @@ export function mountProjectDialog(onSaved) {
     }
 
     function openEdit(index, project) {
+        trigger = document.activeElement;
         state.isEdit = true;
         state.index = index;
         titleEl.textContent = 'Edit Project';
@@ -412,16 +422,20 @@ export function mountProjectDialog(onSaved) {
         if (!((state.envs[state.selectedEnv] && state.envs[state.selectedEnv].user || {}).command)) detectUserCommand(true);
         overlay.hidden = false;
         isOpen = true;
+        focusTrap.activate();
         setFieldError(nameField.err, '');
         setFieldError(pathField.err, '');
         setFieldError(portField.err, '');
         setFieldError(urlField.err, '');
         setFieldError(timeoutField.err, '');
+        $('pf-name').focus();
     }
 
     function close() {
         overlay.hidden = true;
         isOpen = false;
+        focusTrap.deactivate();
+        restoreFocus(trigger);
     }
 
     function collect() {

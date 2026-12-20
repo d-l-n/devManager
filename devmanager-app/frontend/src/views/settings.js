@@ -2,7 +2,7 @@
 import { api, events, formatVersion } from '../api.js';
 import {
     applyTheme, applyStyle, setOledMode, isValidTheme, isValidStyle,
-    setAccentOverrides, getAccentOverrides, getEffectiveAccent,
+    setAccentOverrides, getAccentOverrides, getEffectiveAccent, currentTheme,
     isValidHexColor, STYLE_DEFAULT_ACCENT,
 } from '../theme.js';
 import { setToastsEnabled, showToast } from '../widgets/toast.js';
@@ -357,8 +357,7 @@ function render() {
             }
 
             const accentRow = el('div', 'settings-options');
-            const currentDefault = '#6366f1';
-            accentColorInput.value = state.accent_overrides['standard'] || currentDefault;
+            accentColorInput.value = getEffectiveAccent('standard', currentTheme());
             const accentLabel = el('label', 'settings-option');
             accentLabel.appendChild(accentColorInput);
             const accentCopy = el('span', 'settings-option-copy');
@@ -576,8 +575,14 @@ function render() {
         if (backupRetentionInput) backupRetentionInput.value = state.backup_retention;
 
         // Accent state
+        syncAccentPicker();
+    }
+
+    // El picker debe reflejar el tema resuelto (oled incluido), no la
+    // preferencia guardada: OLED es un flag aparte (oled_mode) sobre dark.
+    function syncAccentPicker() {
         if (accentColorInput) {
-            accentColorInput.value = state.accent_overrides['standard'] || '#6366f1';
+            accentColorInput.value = getEffectiveAccent('standard', currentTheme());
         }
     }
 
@@ -593,6 +598,7 @@ function render() {
                         if (window.updateThemeButtonIcon) {
                             window.updateThemeButtonIcon();
                         }
+                        syncAccentPicker();
                     }
                 });
                 radio.setAttribute('data-listener-added', 'true');
@@ -624,6 +630,7 @@ function render() {
                     if (window.updateThemeButtonIcon) {
                         window.updateThemeButtonIcon();
                     }
+                    syncAccentPicker();
                 });
                 oledModeCheckbox.setAttribute('data-listener-added', 'true');
             }

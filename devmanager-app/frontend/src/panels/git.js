@@ -1,3 +1,5 @@
+import { t } from '../i18n.js';
+
 const GIT_ACTIONS = ['Pull', 'Fetch', 'Stash'];
 
 export function mount(ctx) {
@@ -139,51 +141,51 @@ export function mount(ctx) {
     // ---- Issue #63: acciones de ramas y tags ----
     $('git-create-branch').addEventListener('click', async () => {
         const name = $('git-branch-name').value.trim();
-        if (!name) return showResult('Especificá un nombre de rama.', 'err');
+        if (!name) return showResult(t('git.error.branchName'), 'err');
         const err = await api.gitCreateBranch(ctx.selectedIndex(), name);
         if (err) showResult(`Error: ${err}.`, 'err');
-        else { showResult(`Rama '${name}' creada.`, 'ok'); refresh(); }
+        else { showResult(t('git.branchCreated', { name }), 'ok'); refresh(); }
     });
     $('git-checkout-branch').addEventListener('click', async () => {
         const name = selBranch || $('git-branch-name').value.trim();
-        if (!name) return showResult('Seleccioná una rama o escribí un nombre.', 'err');
+        if (!name) return showResult(t('git.error.selectBranchOrName'), 'err');
         const err = await api.gitCheckout(ctx.selectedIndex(), name);
         if (err) showResult(`Error: ${err}.`, 'err');
-        else { showResult(`Checkout a '${name}'.`, 'ok'); refresh(); }
+        else { showResult(t('git.checkoutDone', { name }), 'ok'); refresh(); }
     });
     $('git-rename-branch').addEventListener('click', async () => {
         const name = $('git-branch-name').value.trim();
-        if (!selBranch || !name) return showResult('Seleccioná una rama y un nuevo nombre.', 'err');
+        if (!selBranch || !name) return showResult(t('git.error.selectBranchAndName'), 'err');
         const err = await api.gitRenameBranch(ctx.selectedIndex(), selBranch, name);
         if (err) showResult(`Error: ${err}.`, 'err');
-        else { showResult(`Rama '${selBranch}' → '${name}'.`, 'ok'); refresh(); }
+        else { showResult(t('git.branchRenamed', { oldName: selBranch, newName: name }), 'ok'); refresh(); }
     });
     $('git-delete-branch').addEventListener('click', async () => {
-        if (!selBranch) return showResult('Seleccioná una rama.', 'err');
+        if (!selBranch) return showResult(t('git.error.selectBranch'), 'err');
         const err = await api.gitDeleteBranch(ctx.selectedIndex(), selBranch);
         if (err) showResult(`Error: ${err}.`, 'err');
-        else { showResult(`Rama '${selBranch}' borrada.`, 'ok'); refresh(); }
+        else { showResult(t('git.branchDeleted', { name: selBranch }), 'ok'); refresh(); }
     });
 
     $('git-create-tag').addEventListener('click', async () => {
         const name = $('git-branch-name').value.trim();
-        if (!name) return showResult('Especificá un nombre de tag en el campo de arriba.', 'err');
+        if (!name) return showResult(t('git.error.tagName'), 'err');
         const err = await api.gitCreateTag(ctx.selectedIndex(), name);
         if (err) showResult(`Error: ${err}.`, 'err');
-        else { showResult(`Tag '${name}' creado.`, 'ok'); refresh(); }
+        else { showResult(t('git.tagCreated', { name }), 'ok'); refresh(); }
     });
     $('git-push-tag').addEventListener('click', async () => {
         const name = selTag || $('git-branch-name').value.trim();
-        if (!name) return showResult('Seleccioná un tag.', 'err');
+        if (!name) return showResult(t('git.error.selectTag'), 'err');
         const err = await api.gitPushTag(ctx.selectedIndex(), name);
         if (err) showResult(`Error: ${err}.`, 'err');
-        else { showResult(`Tag '${name}' pusheado.`, 'ok'); }
+        else { showResult(t('git.tagPushed', { name }), 'ok'); }
     });
     $('git-delete-tag').addEventListener('click', async () => {
-        if (!selTag) return showResult('Seleccioná un tag.', 'err');
+        if (!selTag) return showResult(t('git.error.selectTag'), 'err');
         const err = await api.gitDeleteTag(ctx.selectedIndex(), selTag);
         if (err) showResult(`Error: ${err}.`, 'err');
-        else { showResult(`Tag '${selTag}' borrado.`, 'ok'); refresh(); }
+        else { showResult(t('git.tagDeleted', { name: selTag }), 'ok'); refresh(); }
     });
 
     events().EventsOn('git:output', ({ index, text, isError }) =>

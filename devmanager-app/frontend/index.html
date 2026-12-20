@@ -13,10 +13,10 @@
             <button id="btn-add" class="icon-btn" title="Add project" aria-label="Add project" data-icon="add"></button>
         </div>
         <input id="search" type="text" placeholder="Search projects..." aria-label="Search projects">
-        <div id="project-filters" class="filter-chips" role="tablist" aria-label="Project status filters">
-            <button class="filter-chip active" data-filter="all" role="tab" aria-pressed="true">All</button>
-            <button class="filter-chip" data-filter="running" role="tab" aria-pressed="false">Running</button>
-            <button class="filter-chip" data-filter="stopped" role="tab" aria-pressed="false">Stopped</button>
+        <div id="project-filters" class="filter-chips" role="group" aria-label="Project status filters">
+            <button class="filter-chip active" data-filter="all" aria-pressed="true">All</button>
+            <button class="filter-chip" data-filter="running" aria-pressed="false">Running</button>
+            <button class="filter-chip" data-filter="stopped" aria-pressed="false">Stopped</button>
         </div>
         <ul id="project-list" role="listbox" aria-label="Projects"></ul>
         <div id="projects-empty" class="dim center padded" hidden>
@@ -65,20 +65,20 @@
                 <button id="btn-save-detected-port" class="btn btn-warn" hidden>Save detected port</button>
             </div>
             <nav id="tabs" role="tablist" aria-label="Project panels">
-                <button class="tab active" data-tab="logs" role="tab" aria-selected="true">Logs</button>
-                <button class="tab" data-tab="scripts" role="tab" aria-selected="false">Scripts</button>
-                <button class="tab" data-tab="git" role="tab" aria-selected="false">Git</button>
-                <button class="tab" data-tab="deps" role="tab" aria-selected="false">Deps</button>
-                <button class="tab" data-tab="playwright" role="tab" aria-selected="false">Playwright</button>
-                <button class="tab" data-tab="testadv" role="tab" aria-selected="false">Testing</button>
-                <button class="tab" data-tab="evidence" role="tab" aria-selected="false">Evidence</button>
-                <button class="tab" data-tab="obscura" role="tab" aria-selected="false">Obscura</button>
-                <button class="tab" data-tab="backlog" role="tab" aria-selected="false">Backlog</button>
-                <button class="tab" data-tab="workflows" role="tab" aria-selected="false">Workflows</button>
-                <button class="tab" data-tab="tools" role="tab" aria-selected="false">Tools</button>
+                <button class="tab active" id="tab-logs" data-tab="logs" role="tab" aria-selected="true" aria-controls="panel-logs" tabindex="0">Logs</button>
+                <button class="tab" id="tab-scripts" data-tab="scripts" role="tab" aria-selected="false" aria-controls="panel-scripts" tabindex="-1">Scripts</button>
+                <button class="tab" id="tab-git" data-tab="git" role="tab" aria-selected="false" aria-controls="panel-git" tabindex="-1">Git</button>
+                <button class="tab" id="tab-deps" data-tab="deps" role="tab" aria-selected="false" aria-controls="panel-deps" tabindex="-1">Deps</button>
+                <button class="tab" id="tab-playwright" data-tab="playwright" role="tab" aria-selected="false" aria-controls="panel-playwright" tabindex="-1">Playwright</button>
+                <button class="tab" id="tab-testadv" data-tab="testadv" role="tab" aria-selected="false" aria-controls="panel-testadv" tabindex="-1">Testing</button>
+                <button class="tab" id="tab-evidence" data-tab="evidence" role="tab" aria-selected="false" aria-controls="panel-evidence" tabindex="-1">Evidence</button>
+                <button class="tab" id="tab-obscura" data-tab="obscura" role="tab" aria-selected="false" aria-controls="panel-obscura" tabindex="-1">Obscura</button>
+                <button class="tab" id="tab-backlog" data-tab="backlog" role="tab" aria-selected="false" aria-controls="panel-backlog" tabindex="-1">Backlog</button>
+                <button class="tab" id="tab-workflows" data-tab="workflows" role="tab" aria-selected="false" aria-controls="panel-workflows" tabindex="-1">Workflows</button>
+                <button class="tab" id="tab-tools" data-tab="tools" role="tab" aria-selected="false" aria-controls="panel-tools" tabindex="-1">Tools</button>
                 <button id="btn-tab-settings" class="icon-btn" title="Customize tabs (visibility & order)" aria-label="Customize tabs" style="margin-left:auto"><span data-icon="settings"></span></button>
             </nav>
-            <section id="panel-logs" class="panel active" role="tabpanel">
+            <section id="panel-logs" class="panel active" role="tabpanel" aria-labelledby="tab-logs">
                 <div class="log-toolbar">
                     <label><input type="checkbox" id="errors-only"> Errors only</label>
                     <div class="row-gap">
@@ -91,7 +91,7 @@
                 </div>
                 <div id="log-output"></div>
             </section>
-            <section id="panel-scripts" class="panel" role="tabpanel">
+            <section id="panel-scripts" class="panel" role="tabpanel" aria-labelledby="tab-scripts">
                 <div class="group">
                     <div class="group-title">Active Script Execution</div>
                     <div class="row-between">
@@ -119,7 +119,7 @@
                 </div>
             </section>
 
-            <section id="panel-git" class="panel" role="tabpanel">
+            <section id="panel-git" class="panel" role="tabpanel" aria-labelledby="tab-git">
                 <div class="group">
                     <div class="group-title">Repository Status</div>
                     <div class="row-between">
@@ -143,46 +143,47 @@
                 <div class="group">
                     <div class="group-title">Diffs</div>
                     <div id="git-diff" class="git-diff mono" hidden></div>
-                    <div id="git-diff-empty" class="dim small">Sin cambios pendientes.</div>
+                    <div id="git-diff-empty" class="dim small" data-i18n="git.diffEmpty">No pending changes.</div>
                 </div>
                 <div class="group">
                     <div class="group-title">Branches / Tags</div>
                     <div class="btn-row">
-                        <input id="git-branch-name" class="text-input" placeholder="Nombre de rama / tag" autocomplete="off">
-                        <button id="git-create-branch" class="btn btn-primary">+ Rama</button>
+                        <input id="git-branch-name" class="text-input" placeholder="Branch or tag name" aria-label="Branch or tag name" data-i18n-placeholder="git.branchNamePlaceholder" data-i18n-title="git.branchNamePlaceholder" autocomplete="off">
+                        <button id="git-create-branch" class="btn btn-primary" data-i18n="git.createBranch">+ Branch</button>
                         <button id="git-checkout-branch" class="btn btn-accent">Checkout</button>
-                        <button id="git-rename-branch" class="btn btn-accent">Renombrar</button>
-                        <button id="git-delete-branch" class="btn btn-danger">Borrar</button>
+                        <button id="git-rename-branch" class="btn btn-accent" data-i18n="git.renameBranch">Rename</button>
+                        <button id="git-delete-branch" class="btn btn-danger" data-i18n="action.delete">Delete</button>
                     </div>
                     <div id="git-branches" class="git-list"></div>
                     <div class="btn-row">
                         <button id="git-create-tag" class="btn btn-primary">+ Tag</button>
                         <button id="git-push-tag" class="btn btn-accent">Push</button>
-                        <button id="git-delete-tag" class="btn btn-danger">Borrar tag</button>
+                        <button id="git-delete-tag" class="btn btn-danger" data-i18n="git.deleteTag">Delete tag</button>
                     </div>
                     <div id="git-tags" class="git-list"></div>
                 </div>
                 <div id="git-result" class="result-strip" hidden></div>
                 <div id="git-empty" class="dim center padded">
-                    Not a git repository.<br>Open a project folder containing a .git directory.
+                    <span data-i18n="git.notRepo">Not a git repository.</span><br>
+                    <span data-i18n="git.notRepoHint">Open a project folder containing a .git directory.</span>
                 </div>
             </section>
 
-            <section id="panel-deps" class="panel" role="tabpanel">
+            <section id="panel-deps" class="panel" role="tabpanel" aria-labelledby="tab-deps">
                 <div class="group">
                     <div class="group-title">Dependencies</div>
                     <div class="btn-row">
-                        <button id="deps-run-audit" class="btn btn-accent">Audit de seguridad</button>
+                        <button id="deps-run-audit" class="btn btn-accent" data-i18n="deps.audit">Security audit</button>
                     </div>
                     <div id="deps-audit" class="deps-audit" hidden></div>
                     <div id="deps-list" class="deps-list"></div>
                     <div id="deps-empty" class="dim center padded">
-                        Sin dependencias o proyecto sin gestor de paquetes detectado.
+                        No dependencies or no package manager detected.
                     </div>
                 </div>
             </section>
 
-            <section id="panel-playwright" class="panel" role="tabpanel">
+            <section id="panel-playwright" class="panel" role="tabpanel" aria-labelledby="tab-playwright">
                 <div class="group">
                     <div class="group-title">Test Status</div>
                     <div id="pw-status-label" class="pw-status">Status: Idle</div>
@@ -208,7 +209,7 @@
                 </div>
             </section>
 
-            <section id="panel-evidence" class="panel" role="tabpanel">
+            <section id="panel-evidence" class="panel" role="tabpanel" aria-labelledby="tab-evidence">
                 <header id="ev-toolbar">
                     <button id="ev-refresh" class="btn btn-accent">Refresh</button>
                     <button id="ev-report" class="btn btn-primary" disabled>Open HTML Report</button>
@@ -346,9 +347,9 @@
                 </div>
             </section>
 
-            <section id="panel-testadv" class="panel" role="tabpanel" aria-label="Advanced testing"></section>
+            <section id="panel-testadv" class="panel" role="tabpanel" aria-labelledby="tab-testadv"></section>
 
-            <section id="panel-tools" class="panel" role="tabpanel" aria-label="Dev tools">
+            <section id="panel-tools" class="panel" role="tabpanel" aria-labelledby="tab-tools">
                 <header id="tools-toolbar">
                     <div class="row-gap grow">
                         <input id="tools-search" type="text" class="text-input" placeholder="Search files in project... (name and content)" aria-label="Search project files">
@@ -389,11 +390,11 @@
         <section id="dashboard-view" hidden>
             <header id="dashboard-toolbar">
                 <input id="dash-search" type="text" class="text-input" placeholder="Filter projects..." aria-label="Filter dashboard projects">
-                <div id="dash-filters" class="filter-chips" role="tablist" aria-label="Dashboard status filters">
-                    <button class="filter-chip active" data-dash-filter="all" role="tab" aria-pressed="true">All</button>
-                    <button class="filter-chip" data-dash-filter="running" role="tab" aria-pressed="false">Running</button>
-                    <button class="filter-chip" data-dash-filter="stopped" role="tab" aria-pressed="false">Stopped</button>
-                    <button class="filter-chip" data-dash-filter="failed" role="tab" aria-pressed="false">Failed tests</button>
+                <div id="dash-filters" class="filter-chips" role="group" aria-label="Dashboard status filters">
+                    <button class="filter-chip active" data-dash-filter="all" aria-pressed="true">All</button>
+                    <button class="filter-chip" data-dash-filter="running" aria-pressed="false">Running</button>
+                    <button class="filter-chip" data-dash-filter="stopped" aria-pressed="false">Stopped</button>
+                    <button class="filter-chip" data-dash-filter="failed" aria-pressed="false">Failed tests</button>
                 </div>
                 <span id="dash-summary" class="dim"></span>
                 <button id="dash-refresh" class="btn btn-accent">Refresh</button>

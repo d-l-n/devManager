@@ -90,10 +90,28 @@ async function refreshServerStates() {
     });
 }
 
-function renderList() {
+// Selección compartida por click y teclado de la lista de proyectos.
+// focusIndex permite devolver el foco a la opción tras el re-render de
+// renderList (innerHTML = '' descarta el nodo enfocado).
+function selectProjectAt(index, focus = false) {
+    if (index < 0 || index >= state.projects.length) return;
+    state.selected = index;
+    renderList(focus ? { focusIndex: index } : undefined);
+    if (state.view !== 'project') {
+        switchView('project');
+    } else {
+        renderDetail();
+    }
+}
+
+function renderList(opts) {
     const ul = $('project-list');
     ul.innerHTML = '';
     const q = $('search').value.toLowerCase();
+    const focusIndex = opts && typeof opts.focusIndex === 'number' ? opts.focusIndex : -1;
+    const optionEls = new Map();
+    const visibleIndices = [];
+    let focusEl = null;
     let visibleCount = 0;
     // Fijados primero (orden estable: pinned antes que unpinned)
     const order = state.projects
@@ -114,6 +132,11 @@ function renderList() {
         li.className = cls.join(' ');
         li.setAttribute('role', 'option');
         li.setAttribute('aria-selected', isSelected);
+        li.dataset.index = String(i);
+        li.setAttribute('tabindex', '-1');
+        optionEls.set(i, li);
+        visibleIndices.push(i);
+        if (i === focusIndex) focusEl = li;
         const dot = document.createElement('span');
         dot.className = 'proj-dot';
         dot.dataset.index = i;
@@ -139,14 +162,26 @@ function renderList() {
         });
         pin.addEventListener('dblclick', (e) => e.stopPropagation());
         li.appendChild(pin);
-        li.addEventListener('click', () => {
-            state.selected = i;
-            renderList();
-            if (state.view !== 'project') {
-                switchView('project');
-            } else {
-                renderDetail();
+        li.addEventListener('click', () => selectProjectAt(i));
+        li.addEventListener('keydown', (e) => {
+            // El botón de pin (y cualquier control interno) maneja su teclado.
+            if (e.target !== li) return;
+            const options = Array.from(ul.querySelectorAll('li[role="option"]'));
+            if (options.length === 0) return;
+            const current = options.indexOf(li);
+            if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
+                e.preventDefault();
+                if (!e.repeat) selectProjectAt(i, true);
+                return;
             }
+            let next = null;
+            if (e.key === 'ArrowDown') next = options[(current + 1) % options.length];
+            else if (e.key === 'ArrowUp') next = options[(current - 1 + options.length) % options.length];
+            else if (e.key === 'Home') next = options[0];
+            else if (e.key === 'End') next = options[options.length - 1];
+            if (!next) return;
+            e.preventDefault();
+            selectProjectAt(Number(next.dataset.index), true);
         });
         li.addEventListener('dblclick', () => editProject(i));
         li.addEventListener('contextmenu', (e) => {
@@ -156,6 +191,17 @@ function renderList() {
         });
         ul.appendChild(li);
     });
+
+    // Roving tabindex: una sola opción tabulable (la seleccionada si está
+    // visible; si el filtro/búsqueda la oculta, la primera visible).
+    if (visibleIndices.length > 0) {
+        const rovingIndex = visibleIndices.includes(state.selected)
+            ? state.selected
+            : visibleIndices[0];
+        const rovingEl = optionEls.get(rovingIndex);
+        if (rovingEl) rovingEl.setAttribute('tabindex', '0');
+    }
+    if (focusEl) focusEl.focus();
     
     // Show/hide empty state message
     const emptyMsg = $('projects-empty');
@@ -1060,6 +1106,19 @@ wireTouchGestures();
 // Make updateThemeButtonIcon globally accessible for settings dialog
 window.updateThemeButtonIcon = updateThemeButtonIcon;
 
+function visibleTabs() {
+    return Array.from(document.querySelectorAll('.tab'))
+        .filter((b) => b.style.display !== 'none');
+}
+
+// Roving tabindex de tabs: solo la activa (visible) es tabulable.
+function updateTabRoving() {
+    const tabs = visibleTabs();
+    if (tabs.length === 0) return;
+    const active = tabs.find((b) => b.classList.contains('active')) || tabs[0];
+    tabs.forEach((b) => b.setAttribute('tabindex', b === active ? '0' : '-1'));
+}
+
 function switchTab(name) {
     document.querySelectorAll('.tab').forEach((b) => {
         const isActive = b.dataset.tab === name;
@@ -1068,9 +1127,32 @@ function switchTab(name) {
     });
     document.querySelectorAll('.panel').forEach((p) =>
         p.classList.toggle('active', p.id === `panel-${name}`));
+    updateTabRoving();
 }
-document.querySelectorAll('.tab').forEach((btn) =>
-    btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+document.querySelectorAll('.tab').forEach((btn) => {
+    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    btn.addEventListener('keydown', (e) => {
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight'
+            && e.key !== 'Home' && e.key !== 'End') return;
+        const tabs = visibleTabs();
+        const pos = tabs.indexOf(btn);
+        if (pos < 0) return;
+        let nextPos;
+        if (e.key === 'Home') nextPos = 0;
+        else if (e.key === 'End') nextPos = tabs.length - 1;
+        else {
+            let delta = e.key === 'ArrowRight' ? 1 : -1;
+            if (document.documentElement.dir === 'rtl') delta = -delta;
+            nextPos = (pos + delta + tabs.length) % tabs.length;
+        }
+        e.preventDefault();
+        const next = tabs[nextPos];
+        switchTab(next.dataset.tab);
+        next.focus();
+    });
+});
+updateTabRoving();
 
 // Gestos táctiles (Issue #69): swipe horizontal navega entre tabs del
 // proyecto (logs → … → workflows). Solo activo con touch_optimized.

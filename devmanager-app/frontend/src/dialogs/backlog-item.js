@@ -1,4 +1,5 @@
 import { setIcon } from '../icons.js';
+import { createFocusTrap, isTopmostDialog, restoreFocus } from './a11y.js';
 
 // Dialog for adding and editing backlog items.
 // Follows the same pattern as settings.js: mount(ctx) → {open, close, init}.
@@ -56,15 +57,22 @@ export function mountBacklogItemDialog() {
     let currentItem = null;
     let projectIndex = -1;
     let onSave = null;
+    let trigger = null;
 
     // ---- DOM ----
     const overlay = el('div', 'dialog-overlay');
     overlay.hidden = true;
 
     const card = el('div', 'dialog-card');
+    card.setAttribute('role', 'dialog');
+    card.setAttribute('aria-modal', 'true');
+    card.setAttribute('aria-labelledby', 'backlog-dialog-title');
+    const focusTrap = createFocusTrap(card);
 
     const header = el('div', 'dialog-header');
-    header.appendChild(el('h2', 'dialog-title', 'Backlog Item'));
+    const titleEl = el('h2', 'dialog-title', 'Backlog Item');
+    titleEl.id = 'backlog-dialog-title';
+    header.appendChild(titleEl);
     const closeBtn = el('button', 'dialog-close');
     closeBtn.title = 'Close dialog';
     closeBtn.setAttribute('aria-label', 'Close dialog');
@@ -145,6 +153,7 @@ export function mountBacklogItemDialog() {
 
     // ---- Public API ----
     function open(item = null, projIndex = -1, saveCallback) {
+        trigger = document.activeElement;
         currentItem = item;
         projectIndex = projIndex;
         onSave = saveCallback;
@@ -160,7 +169,7 @@ export function mountBacklogItemDialog() {
             descriptionTextarea.value = item.description || '';
             statusSelect.value = item.status || 'todo';
             prioritySelect.value = item.priority || 'medium';
-            document.querySelector('.dialog-title').textContent = 'Edit Backlog Item';
+            titleEl.textContent = 'Edit Backlog Item';
             saveBtn.textContent = 'Update';
         } else {
             // Add mode
@@ -168,12 +177,13 @@ export function mountBacklogItemDialog() {
             descriptionTextarea.value = '';
             statusSelect.value = 'todo';
             prioritySelect.value = 'medium';
-            document.querySelector('.dialog-title').textContent = 'Add Backlog Item';
+            titleEl.textContent = 'Add Backlog Item';
             saveBtn.textContent = 'Save';
         }
 
         overlay.hidden = false;
         isOpen = true;
+        focusTrap.activate();
         titleInput.focus();
     }
 
@@ -183,11 +193,13 @@ export function mountBacklogItemDialog() {
         currentItem = null;
         projectIndex = -1;
         onSave = null;
+        focusTrap.deactivate();
+        restoreFocus(trigger);
     }
 
     // ---- Keyboard shortcuts ----
     document.addEventListener('keydown', (e) => {
-        if (!isOpen) return;
+        if (!isOpen || !isTopmostDialog(card)) return;
         
         if (e.key === 'Escape') {
             close();

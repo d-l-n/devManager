@@ -1,4 +1,5 @@
 import { setIcon } from '../icons.js';
+import { createFocusTrap, isTopmostDialog, restoreFocus } from './a11y.js';
 
 // Dialog de personalización de tabs del detail view (por proyecto):
 // visibilidad (hidden) + orden. Guarda en project.tabs via updateProject.
@@ -52,14 +53,21 @@ export function mountTabsDialog(onSaved, saver) {
     let order = [];
     let hiddenSet = new Set();
     let saverFn = saver;
+    let trigger = null;
 
     // ---- DOM ----
     const overlay = el('div', 'dialog-overlay');
     overlay.hidden = true;
     const card = el('div', 'dialog-card tabs-dialog-card');
+    card.setAttribute('role', 'dialog');
+    card.setAttribute('aria-modal', 'true');
+    card.setAttribute('aria-labelledby', 'tabs-dialog-title');
+    const focusTrap = createFocusTrap(card);
 
     const header = el('div', 'dialog-header');
-    header.appendChild(el('h2', 'dialog-title', 'Customize Tabs'));
+    const titleEl = el('h2', 'dialog-title', 'Customize Tabs');
+    titleEl.id = 'tabs-dialog-title';
+    header.appendChild(titleEl);
     const closeBtn = el('button', 'dialog-close');
     closeBtn.title = 'Close dialog';
     closeBtn.setAttribute('aria-label', 'Close dialog');
@@ -162,6 +170,7 @@ export function mountTabsDialog(onSaved, saver) {
 
     // ---- Public API ----
     function open(index, proj) {
+        trigger = document.activeElement;
         projectIndex = index;
         project = proj;
         order = mergeOrder((proj && proj.tabs && proj.tabs.order) || []);
@@ -169,6 +178,7 @@ export function mountTabsDialog(onSaved, saver) {
         renderRows();
         overlay.hidden = false;
         isOpen = true;
+        focusTrap.activate();
     }
 
     function close() {
@@ -176,10 +186,12 @@ export function mountTabsDialog(onSaved, saver) {
         isOpen = false;
         projectIndex = -1;
         project = null;
+        focusTrap.deactivate();
+        restoreFocus(trigger);
     }
 
     document.addEventListener('keydown', (e) => {
-        if (!isOpen) return;
+        if (!isOpen || !isTopmostDialog(card)) return;
         if (e.key === 'Escape') close();
     });
     overlay.addEventListener('click', (e) => {

@@ -6,6 +6,7 @@
 // Patrón project.js: mount(ctx, onSaved?) → { open, close }.
 // ctx: { api, messageDialog? }. Toasts vía window.showToast si existe.
 import { MASKED, isSecretKey, isValidVarKey, isServerRunning } from '../envs.js';
+import { createFocusTrap, restoreFocus } from './a11y.js';
 
 function el(tag, className, text) {
     const node = document.createElement(tag);
@@ -23,13 +24,19 @@ export function mount(ctx, onSaved) {
     const msg = (ctx && ctx.messageDialog) || window.messageDialog;
     const state = { index: -1, env: '', running: false, secrets: [], revealed: false, envNames: [] };
     let isOpen = false;
+    let trigger = null;
 
     // ---- DOM ----
     const overlay = el('div', 'settings-overlay');
     overlay.hidden = true;
     const card = el('div', 'settings-card project-dialog-card');
+    card.setAttribute('role', 'dialog');
+    card.setAttribute('aria-modal', 'true');
+    card.setAttribute('aria-labelledby', 'env-vars-dialog-title');
+    const focusTrap = createFocusTrap(card);
 
     const titleEl = el('div', 'settings-title', 'Environment Variables');
+    titleEl.id = 'env-vars-dialog-title';
     card.appendChild(titleEl);
 
     const runBanner = el('div', 'pf-status');
@@ -297,6 +304,7 @@ export function mount(ctx, onSaved) {
     }
 
     async function open(index, envName, initialVars, extra) {
+        trigger = document.activeElement;
         state.index = index;
         state.env = envName || '';
         titleEl.textContent = `Environment Variables — ${state.env}`;
@@ -338,12 +346,15 @@ export function mount(ctx, onSaved) {
         newVal.value = '';
         overlay.hidden = false;
         isOpen = true;
+        focusTrap.activate();
         if (newKey.focus) newKey.focus();
     }
 
     function close() {
         overlay.hidden = true;
         isOpen = false;
+        focusTrap.deactivate();
+        restoreFocus(trigger);
     }
 
     async function saveToProject() {

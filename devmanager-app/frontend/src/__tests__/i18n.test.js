@@ -59,6 +59,23 @@ describe('i18n', () => {
         expect(document.querySelector('button').getAttribute('aria-label')).toBe('Ajustes');
     });
 
+    it('claves nuevas (git/deps/settings/help/toast) existen en es y ar', () => {
+        setLanguage('es');
+        expect(t('git.branchCreated', { name: 'x' })).toBe("Rama 'x' creada.");
+        expect(t('deps.auditSummary', { manager: 'npm', count: 2 })).toBe('Audit npm: 2 vulnerabilidad(es)');
+        expect(t('settings.touch.desc')).toBe('Botones más grandes (44px) y navegación por gestos para tablets');
+        expect(t('settings.theme')).toBe('Tema');
+        expect(t('help.title')).toBe('Ayuda y documentación');
+        expect(t('toast.error')).toBe('Error');
+        setLanguage('ar');
+        expect(t('git.branchCreated', { name: 'x' })).toBe("تم إنشاء الفرع 'x'.");
+        expect(t('deps.auditSummary', { manager: 'npm', count: 2 })).toBe('تدقيق npm: 2 ثغرة');
+        expect(t('settings.touch.desc')).toBe('أزرار أكبر (44px) وتنقل بالإيماءات للأجهزة اللوحية');
+        expect(t('settings.theme')).toBe('السمة');
+        expect(t('help.title')).toBe('المساعدة والوثائق');
+        expect(t('toast.error')).toBe('خطأ');
+    });
+
     it('formatea fechas/números según el locale del idioma', () => {
         setLanguage('en');
         expect(formatNumber(12345.6)).toBe('12,345.6');

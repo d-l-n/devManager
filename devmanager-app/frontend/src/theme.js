@@ -15,6 +15,14 @@ export const STYLE_DEFAULT_ACCENT = {
     standard: '#6366f1',
 };
 
+// Accent baked into each CSS palette. Used only when there is no override;
+// the reset path removes the inline vars so these values win again.
+export const THEME_DEFAULT_ACCENT = {
+    dark: '#6366f1',
+    oled: '#818cf8',
+    light: '#4f46e5',
+};
+
 const systemThemeQuery = window.matchMedia('(prefers-color-scheme: dark)');
 let themePreference = 'dark';
 let oledMode = false;
@@ -66,6 +74,8 @@ export function applyTheme(theme, { persist = true } = {}) {
         root.classList.remove('style-transitioning');
     }, 350);
     root.dataset.theme = newTheme;
+    // Custom accents need their fg/text pairs recomputed for the new surface.
+    applyAccentOverrides();
     if (persist) api.setSetting('theme', themePreference);
 }
 
@@ -73,6 +83,7 @@ export function applyTheme(theme, { persist = true } = {}) {
 export function setOledMode(enabled, { persist = true } = {}) {
     oledMode = !!enabled;
     document.documentElement.dataset.theme = getActualTheme(themePreference);
+    applyAccentOverrides();
     if (persist) api.setSetting('oled_mode', oledMode);
 }
 
@@ -84,6 +95,7 @@ export function getOledMode() {
 systemThemeQuery.addEventListener('change', () => {
     if (themePreference === 'system') {
         document.documentElement.dataset.theme = getActualTheme(themePreference);
+        applyAccentOverrides();
     }
 });
 
@@ -92,6 +104,80 @@ systemThemeQuery.addEventListener('change', () => {
 let _accentOverrides = {};
 let _accentGlobal = false;
 let _accentGlobalColor = '';
+
+// ---- Accent contrast helpers (WCAG relative luminance) ----
+
+function normalizeHex6(value) {
+    if (!isValidHexColor(value)) return null;
+    let hex = value.slice(1);
+    if (hex.length === 3 || hex.length === 4) {
+        hex = hex.slice(0, 3).split('').map((c) => c + c).join('');
+    } else {
+        hex = hex.slice(0, 6);
+    }
+    return `#${hex.toLowerCase()}`;
+}
+
+function hexToRgb(value) {
+    const hex = normalizeHex6(value);
+    if (!hex) return null;
+    const n = parseInt(hex.slice(1), 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+function channelLuminance(channel) {
+    const c = channel / 255;
+    return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+}
+
+function relativeLuminance(value) {
+    const rgb = hexToRgb(value);
+    if (!rgb) return 0;
+    return 0.2126 * channelLuminance(rgb[0])
+        + 0.7152 * channelLuminance(rgb[1])
+        + 0.0722 * channelLuminance(rgb[2]);
+}
+
+export function contrastRatio(a, b) {
+    const [lighter, darker] = [relativeLuminance(a), relativeLuminance(b)]
+        .sort((x, y) => y - x);
+    return (lighter + 0.05) / (darker + 0.05);
+}
+
+function mixHex(from, to, amount) {
+    const a = hexToRgb(from);
+    const b = hexToRgb(to);
+    if (!a || !b) return from;
+    const c = a.map((channel, i) => Math.round(channel + (b[i] - channel) * amount));
+    return `#${c.map((channel) => channel.toString(16).padStart(2, '0')).join('')}`;
+}
+
+function accentSurface(theme) {
+    if (theme === 'light') return '#f4f6f9';
+    if (theme === 'oled') return '#181c29';
+    return '#22263d';
+}
+
+// Accent used as text. If the raw accent misses 4.5:1 on the theme's worst
+// text surface, mix it towards white (dark/OLED) or black (light) until it
+// passes. Hue is preserved; the raw --accent stays untouched for backgrounds.
+function readableAccentText(accent, theme) {
+    const surface = accentSurface(theme);
+    if (contrastRatio(accent, surface) >= 4.5) return accent;
+    const target = theme === 'light' ? '#000000' : '#ffffff';
+    for (let step = 1; step <= 20; step++) {
+        const candidate = mixHex(accent, target, step / 20);
+        if (contrastRatio(candidate, surface) >= 4.5) return candidate;
+    }
+    return target;
+}
+
+// Text on the accent fill. Prefer black (dark text on colored fills); fall
+// back to white only when black misses 4.5:1.
+function readableAccentFg(accent) {
+    if (contrastRatio('#000000', accent) >= 4.5) return '#000000';
+    return '#ffffff';
+}
 
 // Apply accent overrides to the root element via CSS custom properties.
 // If global mode is on, the global color overrides every style.
@@ -109,12 +195,20 @@ export function applyAccentOverrides() {
     }
 
     const cssVar = STYLE_ACCENT_VAR[currentStyle] || '--accent';
-    if (accentColor) {
+    const normalized = accentColor ? normalizeHex6(accentColor) : null;
+    if (normalized) {
+        const theme = root.dataset.theme || 'dark';
         root.style.setProperty(cssVar, accentColor);
         root.style.setProperty('--accent', accentColor);
+        root.style.setProperty('--accent-fg', readableAccentFg(normalized));
+        root.style.setProperty('--accent-text', readableAccentText(normalized, theme));
     } else {
+        // No override (or invalid value): drop inline vars so the palette
+        // default for the active theme (OLED included) is restored.
         root.style.removeProperty(cssVar);
         root.style.removeProperty('--accent');
+        root.style.removeProperty('--accent-fg');
+        root.style.removeProperty('--accent-text');
     }
 }
 
@@ -135,10 +229,18 @@ export function getAccentOverrides() {
     };
 }
 
-// Get the current effective accent color for a given style
-export function getEffectiveAccent(style) {
+// Default accent for an actual theme (dark/oled/light). Useful for the
+// settings picker, which must not show the dark default while OLED is active.
+export function getThemeDefaultAccent(theme) {
+    return THEME_DEFAULT_ACCENT[theme] || STYLE_DEFAULT_ACCENT.standard;
+}
+
+// Get the current effective accent color for a given style. Passing a theme
+// returns that palette's default when there is no user override.
+export function getEffectiveAccent(style, theme = null) {
     if (_accentGlobal && _accentGlobalColor) return _accentGlobalColor;
     if (_accentOverrides[style]) return _accentOverrides[style];
+    if (theme) return getThemeDefaultAccent(theme);
     return (STYLE_DEFAULT_ACCENT && STYLE_DEFAULT_ACCENT[style]) || STYLE_DEFAULT_ACCENT.standard || '#6366f1';
 }
 

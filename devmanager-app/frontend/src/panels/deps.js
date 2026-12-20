@@ -1,5 +1,7 @@
 // Panel de dependencias (Issue #61/#62): dashboard, outdated, audit.
 
+import { t } from '../i18n.js';
+
 const SEVERITY_CLASS = {
     low: 'vuln-low', moderate: 'vuln-moderate',
     high: 'vuln-high', critical: 'vuln-critical',
@@ -14,7 +16,7 @@ export function mount(ctx) {
         if (audit && audit.error) {
             box.hidden = false;
             const row = document.createElement('div');
-            row.textContent = `Audit no disponible: ${audit.error}`;
+            row.textContent = t('deps.auditUnavailable', { error: audit.error });
             box.appendChild(row);
             return;
         }
@@ -25,7 +27,7 @@ export function mount(ctx) {
         }
         box.hidden = false;
         const header = document.createElement('div');
-        header.textContent = `Audit ${audit.manager}: ${vulns.length} vulnerabilidad(es)`;
+        header.textContent = t('deps.auditSummary', { manager: audit.manager, count: vulns.length });
         box.appendChild(header);
         vulns.forEach((v) => {
             const row = document.createElement('div');
@@ -45,7 +47,7 @@ export function mount(ctx) {
             $('deps-run-audit').disabled = true;
             empty.textContent = result && result.error
                 ? `Error: ${result.error}`
-                : 'Sin dependencias o proyecto sin gestor de paquetes.';
+                : t('deps.empty');
             return;
         }
         empty.hidden = true;

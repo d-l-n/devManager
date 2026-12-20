@@ -75,6 +75,9 @@ export function mount(ctx) {
         card.className = 'ev-card';
         card.dataset.path = f.path;
         card.title = f.relPath;
+        card.setAttribute('role', 'button');
+        card.setAttribute('tabindex', '0');
+        card.setAttribute('aria-label', `${f.relPath} (${f.kind})`);
 
         const thumb = document.createElement('div');
         thumb.className = 'ev-thumb' + (f.kind === 'trace' ? ' trace' : '');
@@ -88,6 +91,15 @@ export function mount(ctx) {
         card.addEventListener('click', () => {
             selectCard(card);
             if (f.kind === 'image') showPreview(f);
+        });
+        card.addEventListener('keydown', (e) => {
+            if (e.target !== card) return;
+            if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') return;
+            // preventDefault: Space sin scroll y sin doble activación.
+            e.preventDefault();
+            if (e.repeat) return;
+            selectCard(card);
+            activate(f);
         });
         card.addEventListener('dblclick', () => activate(f));
         return card;

@@ -1,4 +1,5 @@
 import { setIcon } from '../icons.js';
+import { createFocusTrap, isTopmostDialog, restoreFocus } from './a11y.js';
 
 // Dialog de creación de usuario para el proyecto gestionado.
 // El comando configurado en user.command recibe los datos via env vars
@@ -37,14 +38,21 @@ export function mountCreateUserDialog() {
     let isOpen = false;
     let projectIndex = -1;
     let onRun = null;
+    let trigger = null;
 
     // ---- DOM ----
     const overlay = el('div', 'dialog-overlay');
     overlay.hidden = true;
     const card = el('div', 'dialog-card');
+    card.setAttribute('role', 'dialog');
+    card.setAttribute('aria-modal', 'true');
+    card.setAttribute('aria-labelledby', 'create-user-dialog-title');
+    const focusTrap = createFocusTrap(card);
 
     const header = el('div', 'dialog-header');
-    header.appendChild(el('h2', 'dialog-title', 'Create User'));
+    const titleEl = el('h2', 'dialog-title', 'Create User');
+    titleEl.id = 'create-user-dialog-title';
+    header.appendChild(titleEl);
     const closeBtn = el('button', 'dialog-close');
     closeBtn.title = 'Close dialog';
     closeBtn.setAttribute('aria-label', 'Close dialog');
@@ -168,6 +176,7 @@ export function mountCreateUserDialog() {
 
     // ---- Public API ----
     function open(index, project) {
+        trigger = document.activeElement;
         projectIndex = index;
         const user = (project && project.user) || { enabled: true, command: '' };
 
@@ -195,6 +204,7 @@ export function mountCreateUserDialog() {
 
         overlay.hidden = false;
         isOpen = true;
+        focusTrap.activate();
         emailInput.focus();
     }
 
@@ -202,10 +212,12 @@ export function mountCreateUserDialog() {
         overlay.hidden = true;
         isOpen = false;
         projectIndex = -1;
+        focusTrap.deactivate();
+        restoreFocus(trigger);
     }
 
     document.addEventListener('keydown', (e) => {
-        if (!isOpen) return;
+        if (!isOpen || !isTopmostDialog(card)) return;
         if (e.key === 'Escape') close();
         else if (e.key === 'Enter' && e.ctrlKey) form.dispatchEvent(new Event('submit'));
     });
